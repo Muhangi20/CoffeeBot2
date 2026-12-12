@@ -4,7 +4,7 @@ import time
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 
-TOKEN = os.getenv("9093592605:AAEPuRiEglEzVvK2FAWqUiXrzGR04Gza69g")
+TOKEN = os.getenv("BOT_TOKEN")
 BOT_USERNAME = "Coffeepointsminingbot"
 CLAIM_AMOUNT = 500
 CLAIM_COOLDOWN = 6* 60 * 60  # 8 hours
