@@ -103,13 +103,9 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await invite(update, context)
 
 def main():
+    import asyncio
+    asyncio.set_event_loop(asyncio.new_event_loop())
     app = Application.builder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("claim", claim))
-    app.add_handler(CommandHandler("balance", balance))
-    app.add_handler(CommandHandler("invite", invite))
-    app.add_handler(CallbackQueryHandler(buttons))
-    print("Bot is running...")
     app.run_polling()
 
 if __name__ == "__main__":
