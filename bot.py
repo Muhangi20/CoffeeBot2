@@ -2,7 +2,13 @@ import os
 import json
 import time
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypesfrom flask import Flaskfrom flask
+from flask import Flask
+import threading
+app_web = Flask(__name__)
+@app_web.route('/')
+def home():
+    return "Bot is running!"
 
 TOKEN = os.getenv("BOT_TOKEN")
 BOT_USERNAME = "Coffeepointsminingbot"
