@@ -2,6 +2,7 @@ import os
 import json
 import time
 import threading
+import asyncio
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 from flask import Flask
@@ -50,22 +51,22 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if query.data == "check":
         await query.edit_message_text("Checked ✅")
 
+def run_bot():
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    tg_app = Application.builder().token(TOKEN).build()
+    tg_app.add_handler(CommandHandler("start", start))
+    tg_app.add_handler(CallbackQueryHandler(button))
+    print("Bot started...")
+    tg_app.run_polling()
+
 def main():
     if not TOKEN:
         print("ERROR: BOT_TOKEN not set in Render Environment")
         return
-    tg_app = Application.builder().token(TOKEN).build()
-    tg_app.add_handler(CommandHandler("start", start))
-    tg_app.add_handler(CallbackQueryHandler(button))
-
+    threading.Thread(target=run_bot, daemon=True).start()
     port = int(os.environ.get("PORT", 10000))
-    threading.Thread(
-        target=lambda: app_web.run(host="0.0.0.0", port=port),
-        daemon=True
-    ).start()
-
-    print("Bot started...")
-    tg_app.run_polling()
+    app_web.run(host="0.0.0.0", port=port)
 
 if __name__ == "__main__":
     main()
