@@ -89,7 +89,7 @@ async def btn(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif q.data == "invite":
         bot_name = (await context.bot.get_me()).username
         await q.edit_message_text(f"🔗 Your link:\nhttps://t.me/{bot_name}?start={uid}\n\nLevel 1: +100\nLevel 2: +50\nLevel 3: +25\nLevel 4: +5", reply_markup=main_menu())
-        elif q.data == "tasks":
+    elif q.data == "tasks":
         me.setdefault("tasks_done", [])
         keyboard = InlineKeyboardMarkup([
             [InlineKeyboardButton("📢 Join Telegram Channel +200", url="https://t.me/CoffeeCoinUgChannal")],
