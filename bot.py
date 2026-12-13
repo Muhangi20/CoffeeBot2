@@ -140,7 +140,7 @@ async def cmd_addx(update, context):
 async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-        if q.data.startswith("claim_x_"):
+    if q.data.startswith("claim_x_"):
         with LOCK:
             data = load_data()
             me = get_user(data, q.from_user)
