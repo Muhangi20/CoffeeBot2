@@ -190,9 +190,9 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         me = get_user(data, q.from_user)
         save_data(data)
 
-  if q.data == "start_mining":
+    if q.data == "start_mining":
         await q.edit_message_text("⛏️ Mining started! Tap Claim to collect your 500 points.", reply_markup=main_menu())
-        elif q.data == "claim":
+    elif q.data == "claim":
         with LOCK:
             data = load_data()
             me = get_user(data, q.from_user)
