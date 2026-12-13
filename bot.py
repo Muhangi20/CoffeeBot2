@@ -52,24 +52,24 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if context.args and str(update.effective_user.id) not in data["users"]:
             pass
     if context.args:
-        ref_id = context.args[0]
-        if ref_id != str(update.effective_user.id) and not me.get("referred_by"):
-            me["referred_by"] = ref_id
-            rewards = [100, 50, 25, 5]
-            current = ref_id
-            for i, reward in enumerate(rewards):
-                if current not in data["users"]:
-                    break
-                data["users"][current]["points"] += reward
-                if i == 0:
-                    data["users"][current]["invites"] += 1
-                current = data["users"][current].get("referred_by")
-                if not current:
-                    break
-            save_data(data)
-                try:
-                    await context.bot.send_message(ref_id, "🎉 Someone joined with your link! +100 points")
-                except:
+      ref_id = context.args[0]
+    if ref_id != str(update.effective_user.id) and not me.get("referred_by"):
+    me["referred_by"] = ref_id
+    rewards = [100, 50, 25, 5]
+    current = ref_id
+    for i, reward in enumerate(rewards):
+    if current not in data["users"]:
+    break
+    data["users"][current]["points"] += reward
+    if i == 0:
+    data["users"][current]["invites"] += 1
+    current = data["users"][current].get("referred_by")
+    if not current:
+    break
+    save_data(data)
+    try:
+         await context.bot.send_message(ref_id, "🎉 Someone joined with your link! +100 points")
+    except:
                     pass
         save_data(data)
     await update.message.reply_text(
