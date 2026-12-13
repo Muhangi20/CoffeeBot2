@@ -2,7 +2,7 @@ import os
 import json
 import time
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypesfrom flask import Flaskfrom flask
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypesfrom
 from flask import Flask
 import threading
 app_web = Flask(__name__)
