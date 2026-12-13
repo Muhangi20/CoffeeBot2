@@ -1,120 +1,71 @@
 import os
 import json
 import time
+import threading
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
-
 from flask import Flask
-import threading
+
+TOKEN = os.environ.get("BOT_TOKEN", "")
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "0"))
+DATA_FILE = "data.json"
+
 app_web = Flask(__name__)
-@app_web.route('/')
+
+@app_web.route("/")
 def home():
     return "Bot is running!"
 
-TOKEN = os.getenv("BOT_TOKEN")
-BOT_USERNAME = "Coffeepointsminingbot"
-CLAIM_AMOUNT = 500
-CLAIM_COOLDOWN = 6* 60 * 60  # 8 hours
+def load_data():
+    if not os.path.exists(DATA_FILE):
+        return {"users": {}}
+    try:
+        with open(DATA_FILE, "r") as f:
+            return json.load(f)
+    except:
+        return {"users": {}}
 
-try:
-    with open("users.json", "r") as f:
-        users = json.load(f)
-except:
-    users = {}
-
-def save():
-    with open("users.json", "w") as f:
-        json.dump(users, f)
-
-def get_user(user_id, username=""):
-    user_id = str(user_id)
-    if user_id not in users:
-        users[user_id] = {"balance": 0, "last_claim": 0, "referrals": 0, "referred_by": None, "username": username}
-        save()
-    return users[user_id]
-
-def main_menu():
-    keyboard = [
-        [InlineKeyboardButton("⛏️ Claim", callback_data="claim")],
-        [InlineKeyboardButton("💰 Balance", callback_data="bal")],
-        [InlineKeyboardButton("👥 Invite", callback_data="invite")],
-    ]
-    return InlineKeyboardMarkup(keyboard)
+def save_data(data):
+    with open(DATA_FILE, "w") as f:
+        json.dump(data, f, indent=2)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    args = context.args
-    me = get_user(user.id, user.username or "")
-    if args and args[0] != str(user.id):
-        referrer_id = args[0]
-        if me["referred_by"] is None and referrer_id in users:
-            me["referred_by"] = referrer_id
-            users[referrer_id]["referrals"] += 1
-            users[referrer_id]["balance"] += 1
-            save()
-            await context.bot.send_message(chat_id=int(referrer_id), text="🎉 New referral! +1 COFFEE")
-    save()
+    data = load_data()
+    data["users"][str(user.id)] = {
+        "name": user.first_name,
+        "username": user.username,
+        "joined": time.time()
+    }
+    save_data(data)
+    keyboard = [[InlineKeyboardButton("✅ Check", callback_data="check")]]
     await update.message.reply_text(
-        f"☕ Welcome {user.first_name} to Coffee Mining!\n\n⛏️ Claim every 8 hours\n💰 Check your balance\n👥 Invite friends, earn +1 per friend",
-        reply_markup=main_menu()
+        f"Hello {user.first_name}! 👋\nWelcome to the bot.",
+        reply_markup=InlineKeyboardMarkup(keyboard)
     )
 
-async def claim(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-    me = get_user(user.id, user.username or "")
-    now = int(time.time())
-    left = me["last_claim"] + CLAIM_COOLDOWN - now
-    if left > 0:
-        h = left // 3600
-        m = (left % 3600) // 60
-        text = f"⏳ Wait {h}h {m}m before next claim.\nBalance: {me['balance']} COFFEE"
-    else:
-        me["balance"] += CLAIM_AMOUNT
-        me["last_claim"] = now
-        save()
-        text = f"✅ You claimed +{CLAIM_AMOUNT} COFFEE!\nBalance: {me['balance']} COFFEE"
-    if update.callback_query:
-        await update.callback_query.answer()
-        await update.callback_query.message.reply_text(text, reply_markup=main_menu())
-    else:
-        await update.message.reply_text(text, reply_markup=main_menu())
-
-async def balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-    me = get_user(user.id, user.username or "")
-    text = f"💰 Your Balance: {me['balance']} COFFEE\n👥 Referrals: {me['referrals']}"
-    if update.callback_query:
-        await update.callback_query.answer()
-        await update.callback_query.message.reply_text(text, reply_markup=main_menu())
-    else:
-        await update.message.reply_text(text, reply_markup=main_menu())
-
-async def invite(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-    get_user(user.id, user.username or "")
-    link = f"https://t.me/{BOT_USERNAME}?start={user.id}"
-    text = f"👥 Invite friends!\n\nYour link:\n{link}\n\nYou earn +1 COFFEE per friend who joins."
-    if update.callback_query:
-        await update.callback_query.answer()
-        await update.callback_query.message.reply_text(text, reply_markup=main_menu())
-    else:
-        await update.message.reply_text(text, reply_markup=main_menu())
-
-async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    q = update.callback_query
-    if q.data == "claim":
-        await claim(update, context)
-    elif q.data == "bal":
-        await balance(update, context)
-    elif q.data == "invite":
-        await invite(update, context)
+async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    if query.data == "check":
+        await query.edit_message_text("Checked ✅")
 
 def main():
-    import asyncio
-    asyncio.set_event_loop(asyncio.new_event_loop())
-    app = Application.builder().token(TOKEN).build()
-threading.Thread(target=lambda:app_web.run(host="0.0.0.0",port=10000), daemon=True).start()
-app.run_polling()
+    if not TOKEN:
+        print("ERROR: BOT_TOKEN not set in Render Environment")
+        return
+    tg_app = Application.builder().token(TOKEN).build()
+    tg_app.add_handler(CommandHandler("start", start))
+    tg_app.add_handler(CallbackQueryHandler(button))
+
+    port = int(os.environ.get("PORT", 10000))
+    threading.Thread(
+        target=lambda: app_web.run(host="0.0.0.0", port=port),
+        daemon=True
+    ).start()
+
+    print("Bot started...")
+    tg_app.run_polling()
 
 if __name__ == "__main__":
     main()
