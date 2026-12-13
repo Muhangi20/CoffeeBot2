@@ -1,4 +1,4 @@
-import os, json, threading, asyncio
+import os, json, threading, asyncio, time
 from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes, MessageHandler, filters
@@ -192,13 +192,22 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if q.data == "start_mining":
         await q.edit_message_text("⛏️ Mining started! Tap Claim to collect your 500 points.", reply_markup=main_menu())
-    elif q.data == "claim":
+        elif q.data == "claim":
         with LOCK:
             data = load_data()
             me = get_user(data, q.from_user)
+            now = time.time()
+            last = me.get("last_claim", 0)
+            remaining = 21600 - (now - last)
+            if remaining > 0:
+                h = int(remaining // 3600)
+                m = int((remaining % 3600) // 60)
+                await q.edit_message_text(f"⏳ Claim in {h}h {m}m")
+                return
+            me["last_claim"] = now
             me["points"] += CLAIM_AMOUNT
             save_data(data)
-        await q.edit_message_text(f"🎁 Claimed +{CLAIM_AMOUNT} points!\n💰 Balance: {me['points']}", reply_markup=main_menu())
+        await q.edit_message_text(f"✅ Claimed +500 points!\n💰 Balance: {me['points']}")
     elif q.data == "balance":
         await q.edit_message_text(f"💰 Balance: {me['points']} points\n👥 Invites: {me['invites']}", reply_markup=main_menu())
     elif q.data == "invite":
