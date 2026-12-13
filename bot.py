@@ -253,7 +253,7 @@ tg_app.add_handler(CommandHandler("addx", cmd_addx))
 tg_app.add_handler(CommandHandler("tasks", cmd_tasks))
 tg_app.add_handler(CallbackQueryHandler(button))
 tg_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, save_wallet))
-    print("Bot started...")
+print("Bot started...")
 tg_app.run_polling(stop_signals=None)
 
 def main():
