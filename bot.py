@@ -86,20 +86,104 @@ async def cmd_invite(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def cmd_wallet(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("👛 Send your Solana wallet address now (starts with a letter, 32-44 characters).")
 
-async def cmd_tasks(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("📋 Tasks:", reply_markup=tasks_menu())
+ADMIN_ID = 6479832845
 
-def tasks_menu():
-    return InlineKeyboardMarkup([
-        [InlineKeyboardButton("📢 Join Channel (+200)", callback_data="task_channel")],
-        [InlineKeyboardButton("🐦 Follow on X (+200)", callback_data="task_x")],
-        [InlineKeyboardButton("💬 Join Group (+200)", callback_data="task_group")],
-        [InlineKeyboardButton("⬅️ Back", callback_data="back")],
-    ])
+TASKS = {
+    "channel": {"name": "Join Channel (+200)", "url": "https://t.me/coffeecoinoffic", "points": 200},
+    "group": {"name": "Join Group (+200)", "url": "https://t.me/CoffeeCoinUg", "points": 200},
+    "x_follow": {"name": "Follow on X (+200)", "url": "https://x.com/COFFEEonSOLAN", "points": 200},
+}
+
+def tasks_menu(done, x_post):
+    keyboard = []
+    for key, task in TASKS.items():
+        if key in done:
+            keyboard.append([InlineKeyboardButton(f"✅ {task['name']} - Done", callback_data="done")])
+        else:
+            keyboard.append([InlineKeyboardButton(f"🔗 {task['name']}", url=task["url"])])
+            keyboard.append([InlineKeyboardButton(f"✅ I Joined / Followed - Claim {task['points']}", callback_data=f"claim_{key}")])
+
+    if x_post["id"] in done:
+        keyboard.append([InlineKeyboardButton("✅ Like + Comment Latest X Post - Done", callback_data="done")])
+    else:
+        keyboard.append([InlineKeyboardButton("🐦 Like + Comment Latest X Post (+100)", url=x_post["url"])])
+        keyboard.append([InlineKeyboardButton("✅ I Liked & Commented - Claim +100", callback_data=f"claim_x_{x_post['id']}")])
+
+    keyboard.append([InlineKeyboardButton("⬅️ Back", callback_data="back")])
+    return InlineKeyboardMarkup(keyboard)
+
+async def cmd_tasks(update, context):
+    with LOCK:
+        data = load_data()
+        me = get_user(data, update.effective_user)
+        if "tasks_done" not in me:
+            me["tasks_done"] = []
+        if "current_x_post" not in data:
+            data["current_x_post"] = {"url": "https://x.com/COFFEEonSOLAN", "id": "post1"}
+        save_data(data)
+        text = f"📋 Tasks:\n\n1. Tap 🔗 to open\n2. Join / Follow / Like + Comment\n3. Come back and tap ✅ Claim\n\n🐦 Latest X: {data['current_x_post']['url']}"
+        await update.message.reply_text(text, reply_markup=tasks_menu(me["tasks_done"], data["current_x_post"]))
+
+async def cmd_addx(update, context):
+    if update.effective_user.id != ADMIN_ID:
+        await update.message.reply_text("Not admin")
+        return
+    if not context.args:
+        await update.message.reply_text("Use: /addx <x link>")
+        return
+    with LOCK:
+        data = load_data()
+        data["current_x_post"] = {"url": context.args[0], "id": f"x_{update.message.message_id}"}
+        save_data(data)
+    await update.message.reply_text(f"✅ New X task set!\n{context.args[0]}\nUsers can now claim +100")
 
 async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
+        if q.data.startswith("claim_x_"):
+        with LOCK:
+            data = load_data()
+            me = get_user(data, q.from_user)
+            if "tasks_done" not in me:
+                me["tasks_done"] = []
+            post_id = q.data.replace("claim_x_", "")
+            if post_id in me["tasks_done"]:
+                await q.answer("Already claimed!", show_alert=True)
+                return
+            me["balance"] = me.get("balance", 0) + 100
+            me["tasks_done"].append(post_id)
+            save_data(data)
+            await q.edit_message_text(f"✅ Thanks for engaging! +100 points\n💰 Balance: {me['balance']}")
+        return
+
+    if q.data.startswith("claim_"):
+        with LOCK:
+            data = load_data()
+            me = get_user(data, q.from_user)
+            if "tasks_done" not in me:
+                me["tasks_done"] = []
+            key = q.data.replace("claim_", "")
+            if key in me["tasks_done"]:
+                await q.answer("Already claimed!", show_alert=True)
+                return
+            task = TASKS[key]
+            me["balance"] = me.get("balance", 0) + task["points"]
+            me["tasks_done"].append(key)
+            save_data(data)
+            await q.edit_message_text(f"✅ Task done! +{task['points']} points\n💰 Balance: {me['balance']}")
+        return
+
+    if q.data == "tasks":
+        with LOCK:
+            data = load_data()
+            me = get_user(data, q.from_user)
+            if "tasks_done" not in me:
+                me["tasks_done"] = []
+            if "current_x_post" not in data:
+                data["current_x_post"] = {"url": "https://x.com/COFFEEonSOLAN", "id": "post1"}
+            save_data(data)
+            await q.edit_message_text(f"📋 Tasks:\n\nTap 🔗 to open, then ✅ Claim\n\n🐦 Latest X: {data['current_x_post']['url']}", reply_markup=tasks_menu(me["tasks_done"], data["current_x_post"]))
+        return
     uid = str(q.from_user.id)
     with LOCK:
         data = load_data()
@@ -164,7 +248,9 @@ def run_bot():
     tg_app.add_handler(CommandHandler("balance", cmd_balance))
     tg_app.add_handler(CommandHandler("invite", cmd_invite))
     tg_app.add_handler(CommandHandler("wallet", cmd_wallet))
-    tg_app.add_handler(CommandHandler("tasks", cmd_tasks))
+   
+tg_app.add_handler(CommandHandler("addx", cmd_addx))
+tg_app.add_handler(CommandHandler("tasks", cmd_tasks))
     tg_app.add_handler(CallbackQueryHandler(button))
     tg_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, save_wallet))
     print("Bot started...")
