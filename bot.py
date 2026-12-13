@@ -89,8 +89,29 @@ async def btn(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif q.data == "invite":
         bot_name = (await context.bot.get_me()).username
         await q.edit_message_text(f"🔗 Your link:\nhttps://t.me/{bot_name}?start={uid}\n\nLevel 1: +100\nLevel 2: +50\nLevel 3: +25\nLevel 4: +5", reply_markup=main_menu())
-    elif q.data == "tasks":
-        await q.edit_message_text("📋 Tasks coming soon!\nUse Invite to earn.", reply_markup=main_menu())
+        elif q.data == "tasks":
+        me.setdefault("tasks_done", [])
+        keyboard = InlineKeyboardMarkup([
+            [InlineKeyboardButton("📢 Join Telegram Channel +200", url="https://t.me/CoffeeCoinUgChannal")],
+            [InlineKeyboardButton("👥 Join Telegram Group +100", url="https://t.me/coffeecoinofficgroup")],
+            [InlineKeyboardButton("𝕏 Follow on X +100", url="https://x.com/COFFEEonSOLAN")],
+            [InlineKeyboardButton("✅ I Joined All - Claim Tasks", callback_data="claim_tasks")],
+            [InlineKeyboardButton("🔙 Back", callback_data="balance")],
+        ])
+        await q.edit_message_text("📋 Tasks\n\nComplete tasks to earn points:", reply_markup=keyboard)
+    elif q.data == "claim_tasks":
+        me.setdefault("tasks_done", [])
+        earned = 0
+        for task, reward in [("tg_channel", 200), ("tg_group", 100), ("x_follow", 100)]:
+            if task not in me["tasks_done"]:
+                me["tasks_done"].append(task)
+                me["points"] += reward
+                earned += reward
+        save_data(data)
+        if earned > 0:
+            await q.edit_message_text(f"✅ Tasks claimed +{earned} points!\n💰 Balance: {me['points']}", reply_markup=main_menu())
+        else:
+            await q.edit_message_text("✅ You already claimed all tasks!", reply_markup=main_menu())
     elif q.data == "wallet":
         await q.edit_message_text(f"👛 Wallet\nUser ID: {uid}\nBalance: {me['points']} points\n\nWallet coming soon!", reply_markup=main_menu())
     elif q.data == "leader":
