@@ -58,7 +58,7 @@ def run_bot():
     tg_app.add_handler(CommandHandler("start", start))
     tg_app.add_handler(CallbackQueryHandler(button))
     print("Bot started...")
-    tg_app.run_polling()
+    tg_app.run_polling(stop_signals=None)
 
 def main():
     if not TOKEN:
