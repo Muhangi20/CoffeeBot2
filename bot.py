@@ -51,7 +51,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # Referral: /start <referrer_id>
         if context.args and str(update.effective_user.id) not in data["users"]:
             pass
-            if context.args:
+    if context.args:
         ref_id = context.args[0]
         if ref_id != str(update.effective_user.id) and not me.get("referred_by"):
             me["referred_by"] = ref_id
